@@ -75,6 +75,13 @@ def resolve_fields(friendly, schema):
     """Translate friendly names → Jira field IDs AND expand values to API format."""
     result = {}
     for key, value in friendly.items():
+        # ADF fields are system fields (friendly name == field ID), so convert
+        # Markdown strings even when no schema has been synced yet.
+        if key in ADF_FIELDS and isinstance(value, str):
+            from jira_genie.adf import markdown_to_adf
+            result[key] = markdown_to_adf(value)
+            continue
+
         field_info = schema.get(key)
         if not field_info:
             # Unknown field — pass through as-is
@@ -87,12 +94,6 @@ def resolve_fields(friendly, schema):
         # Already structured (dict or list of dicts) — don't double-wrap
         if isinstance(value, dict):
             result[field_id] = value
-            continue
-
-        # ADF fields: convert Markdown strings to ADF
-        if field_id in ADF_FIELDS and isinstance(value, str):
-            from jira_genie.adf import markdown_to_adf
-            result[field_id] = markdown_to_adf(value)
             continue
 
         # Expand based on type

@@ -146,6 +146,25 @@ class TestResolveFields:
             "content": [{"type": "paragraph", "content": [{"type": "text", "text": "Production"}]}],
         }}
 
+    def test_string_description_wrapped_as_adf_without_schema(self):
+        # `jira issue edit --description` on an instance that never ran
+        # `schema sync` must still send ADF, or Jira v3 returns 400.
+        result = resolve_fields({"description": "hello"}, {})
+        assert result == {"description": {
+            "type": "doc",
+            "version": 1,
+            "content": [{"type": "paragraph", "content": [{"type": "text", "text": "hello"}]}],
+        }}
+
+    def test_string_environment_wrapped_as_adf_without_schema(self):
+        result = resolve_fields({"environment": "Production"}, {})
+        assert result["environment"]["type"] == "doc"
+
+    def test_dict_description_passthrough_without_schema(self):
+        adf = {"type": "doc", "version": 1, "content": []}
+        result = resolve_fields({"description": adf}, {})
+        assert result == {"description": adf}
+
     def test_dict_description_passthrough(self):
         adf = {
             "type": "doc",

@@ -305,6 +305,38 @@ class TestHandleIssueAssign:
         mock_client.issue.assign.assert_called_once_with("DEV-1", "5b10ac8d82e05b22cc7d4ef5")
 
 
+class TestHandleIssueEdit:
+    def test_description_sent_as_adf_without_synced_schema(self, capsys, tmp_path):
+        """Regression: with no schema.json, --description was sent as a bare string → 400."""
+        from unittest.mock import MagicMock, patch
+
+        mock_client = MagicMock()
+        with (
+            patch("jira_genie.client.JiraClient.from_config", return_value=mock_client),
+            patch("jira_genie.cli._get_instance_dir", return_value=tmp_path),
+        ):
+            cli(["issue", "edit", "DEV-1", "--description", "hello"])
+        key, payload = mock_client.issue.edit.call_args.args
+        assert key == "DEV-1"
+        assert payload == {"fields": {"description": {
+            "type": "doc",
+            "version": 1,
+            "content": [{"type": "paragraph", "content": [{"type": "text", "text": "hello"}]}],
+        }}}
+
+    def test_json_description_sent_as_adf_without_synced_schema(self, tmp_path):
+        from unittest.mock import MagicMock, patch
+
+        mock_client = MagicMock()
+        with (
+            patch("jira_genie.client.JiraClient.from_config", return_value=mock_client),
+            patch("jira_genie.cli._get_instance_dir", return_value=tmp_path),
+        ):
+            cli(["issue", "edit", "DEV-1", "--json", '{"description": "hello"}'])
+        _, payload = mock_client.issue.edit.call_args.args
+        assert payload["fields"]["description"]["type"] == "doc"
+
+
 class TestDispatchSilentFailures:
     def test_unhandled_command_raises(self):
         """Commands missing from handlers dict should raise, not silently succeed."""
